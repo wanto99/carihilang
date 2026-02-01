@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Crawler Sepeda Hilang</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background: #f7f7f7;
+    }
+    h1 { color: #333; }
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      max-width: 500px;
+    }
+    button {
+      background: #2c7be5;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { background: #1a68d1; }
+    table {
+      margin-top: 20px;
+      border-collapse: collapse;
+      width: 100%;
+      background: white;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      font-size: 14px;
+    }
+    th {
+      background: #eee;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🚲 Crawler Sepeda Hilang</h1>
+
+<input id="keyword" value="sepeda hilang" placeholder="Kata kunci">
+<input id="lokasi" placeholder="Lokasi (opsional) contoh: Magelang">
+<button onclick="crawl()">Mulai Crawling</button>
+<button onclick="downloadCSV()">Download CSV</button>
+
+<table id="resultTable">
+  <thead>
+    <tr>
+      <th>No</th>
+      <th>Judul</th>
+      <th>Link</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+let results = [];
+
+async function crawl() {
+  results = [];
+  document.querySelector("#resultTable tbody").innerHTML = "";
+
+  const keyword = document.getElementById("keyword").value;
+  const lokasi = document.getElementById("lokasi").value;
+  const query = encodeURIComponent(keyword + " " + lokasi);
+
+  const url = `https://corsproxy.io/?https://duckduckgo.com/html/?q=${query}&kl=id-id`;
+
+  const res = await fetch(url);
+  const text = await res.text();
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(text, "text/html");
+
+  const items = doc.querySelectorAll(".result__a");
+
+  items.forEach((item, i) => {
+    const title = item.innerText;
+    const link = item.href;
+
+    results.push({ title, link });
+
+    const row = `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${title}</td>
+        <td><a href="${link}" target="_blank">Buka</a></td>
+      </tr>
+    `;
+    document.querySelector("#resultTable tbody").innerHTML += row;
+  });
+}
+
+function downloadCSV() {
+  if (results.length === 0) {
+    alert("Belum ada data");
+    return;
+  }
+
+  let csv = "No,Judul,Link\n";
+  results.forEach((r, i) => {
+    csv += `${i + 1},"${r.title.replace(/"/g, '')}",${r.link}\n`;
+  });
+
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "sepeda_hilang.csv";
+  a.click();
+}
+</script>
+
+</body>
+</html>
+
